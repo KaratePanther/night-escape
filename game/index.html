@@ -23,6 +23,8 @@ canvas{position:fixed;top:0;left:0;display:block}
 #jump{display:none;position:fixed;z-index:3;border-radius:50%;right:calc(44px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:76px;height:76px;border:2px solid #8cf6;background:#48c2;color:#cdf;line-height:76px;text-align:center;font-weight:700;font-size:13px;letter-spacing:1px}
 .touch #jump{display:block}
 #jump.on{background:#6af4}
+#swap{display:none;position:fixed;z-index:3;border-radius:50%;right:calc(150px + env(safe-area-inset-right));bottom:calc(50px + env(safe-area-inset-bottom));width:68px;height:68px;border:2px solid #fc86;background:#ca42;color:#fdc;line-height:68px;text-align:center;font-weight:700;font-size:12px;letter-spacing:1px}
+.touch #swap{display:block}
 #hint{left:50%;bottom:24%;transform:translateX(-50%);font-size:16px;letter-spacing:1px;color:#ffe9a8;text-align:center;white-space:nowrap}
 .ov{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000d;text-align:center;padding:24px}
 .ov h1{font-size:clamp(36px,8vw,72px);letter-spacing:6px;margin:0 0 12px;font-weight:300}
@@ -34,10 +36,10 @@ canvas{position:fixed;top:0;left:0;display:block}
 <div id="hp" class="hud">HEALTH<div id="hpbar"><div id="hpfill"></div></div></div>
 <div id="info" class="hud"><div id="ammo"></div><div id="dist"></div><div id="arrow">▲</div></div>
 <div id="cross" class="hud"></div><div id="hint" class="hud"></div>
-<div id="stick"><div id="knob"></div></div><div id="fire">FIRE</div><div id="jump">JUMP</div>
+<div id="stick"><div id="knob"></div></div><div id="fire">FIRE</div><div id="jump">JUMP</div><div id="swap">SWAP</div>
 <div id="menu" class="ov"><h1>NIGHT ESCAPE</h1>
 <p>The city is empty. They are sitting in the dark, perfectly still. Cross the bridge over the river at the edge of the city.</p>
-<p>Shooting one wakes it, and it will run at you. Bullets slow them and knock them back. With enough ammo you can put one down, but it takes a very long time.</p>
+<p>Shooting one wakes it, and it will run at you. Bullets slow them and knock them back. You carry four weapons: rifle, pistol, shotgun and sniper. The rifle is weak, so a big gun or a headshot is how you put one down.</p>
 <p id="how"></p><button id="go">TAP TO START</button></div>
 <div id="end" class="ov"><h1 id="et"></h1><p id="es"></p><button id="rs">RESTART</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -45,7 +47,7 @@ canvas{position:fixed;top:0;left:0;display:block}
 (function(){
 const T=THREE,isTouch='ontouchstart' in window||navigator.maxTouchPoints>0,el=id=>document.getElementById(id),rnd=(a,b)=>a+Math.random()*(b-a);
 if(isTouch)document.body.classList.add('touch');
-el('how').textContent=isTouch?'Left stick: move. Drag on the right: look. FIRE: shoot. JUMP: jump. Stand next to a car and tap ENTER to drive it (left stick steers).':'WASD: move. Mouse: look. Click: shoot. Space: jump. R: reload. E: get in or out of a car (WASD drives, Space is the handbrake).';
+el('how').textContent=isTouch?'Left stick: move. Drag on the right: look. FIRE: shoot. SWAP: change weapon. JUMP: jump. Stand next to a car and tap ENTER to drive it (left stick steers).':'WASD: move. Mouse: look. Click: shoot. Q, 1-4 or mouse wheel: change weapon. Space: jump. R: reload. E: get in or out of a car (WASD drives, Space is the handbrake).';
 const rd=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 rd.setPixelRatio(isTouch?1:Math.min(devicePixelRatio,1.5));rd.setSize(innerWidth,innerHeight);document.body.prepend(rd.domElement);
 const scene=new T.Scene();scene.background=new T.Color(0x03040a);scene.fog=new T.Fog(0x03040a,6,90);
@@ -157,11 +159,25 @@ m.body.position.y=.07+s*1.05;m.legL.rotation.x=-1.45*sit+sw*.9*run;m.legR.rotati
 const lean=1.15*sit+.2*s+.2*run+sit*Math.sin(time*1.4+m.id)*.05-m.hit*.5;m.torso.rotation.x=lean;
 m.head.rotation.x=.75*sit-.7*m.scr;m.head.rotation.z=sit*Math.sin(time*.7+m.id)*.12;m.mouth.scale.y=1+Math.max(m.scr,run*.8)*8;
 const fl=.15+m.scr*.8+run*.15;m.armL.rotation.x=-lean+sw*.9*run;m.armR.rotation.x=-lean-sw*.9*run;m.armL.rotation.z=fl;m.armR.rotation.z=-fl}
+/* weapons: rifle, pistol, shotgun, sniper */
+const WS=[
+{name:'RIFLE',mag:60,rl:1.8,cd:.085,auto:true,pel:1,spr:.01,dmg:1,rng:150,kb:2.6,kick:1,mz:-.85,fs:1,snd:[5000,.12,170,.8]},
+{name:'PISTOL',mag:12,rl:1.2,cd:.22,auto:false,pel:1,spr:.004,dmg:6,rng:90,kb:3,kick:1.5,mz:-.3,fs:.55,snd:[6500,.08,230,.7]},
+{name:'SHOTGUN',mag:6,rl:2.4,cd:.85,auto:false,pel:8,spr:.06,dmg:4,rng:32,kb:1.2,kick:2.4,mz:-.95,fs:1.6,snd:[3200,.26,110,1]},
+{name:'SNIPER',mag:5,rl:2.6,cd:1.1,auto:false,pel:1,spr:.0005,dmg:45,rng:300,kb:6,kick:2.6,mz:-1.28,fs:1.2,snd:[2400,.38,85,1]}];
 /* gun */
-const gun=new T.Group(),gmat=new T.MeshPhongMaterial({color:0x22262b,shininess:30});
-function gb(w,h,d,x,y,z){const o=new T.Mesh(new T.BoxGeometry(w,h,d),gmat);o.position.set(x,y,z);gun.add(o);return o}
-gb(.07,.1,.6,0,0,0);gb(.05,.18,.08,0,-.13,.05).rotation.x=.2;gb(.05,.08,.25,0,-.01,.4);gb(.02,.04,.03,0,.07,-.2);
-const bar=new T.Mesh(cy(.015,.015,.5,6),gmat);bar.rotation.x=Math.PI/2;bar.position.set(0,.02,-.5);gun.add(bar);
+const gun=new T.Group(),gmat=new T.MeshPhongMaterial({color:0x22262b,shininess:30}),wmat=new T.MeshPhongMaterial({color:0x4a3220,shininess:15}),GM=[];
+function gbx(g,w,h,d,x,y,z,m){const o=new T.Mesh(new T.BoxGeometry(w,h,d),m||gmat);o.position.set(x,y,z);g.add(o);return o}
+function gcy(g,r,l,x,y,z,m){const o=new T.Mesh(cy(r,r,l,6),m||gmat);o.rotation.x=Math.PI/2;o.position.set(x,y,z);g.add(o);return o}
+let gg_=new T.Group();/* rifle */
+gbx(gg_,.07,.1,.6,0,0,0);gbx(gg_,.05,.18,.08,0,-.13,.05).rotation.x=.2;gbx(gg_,.05,.08,.25,0,-.01,.4);gbx(gg_,.02,.04,.03,0,.07,-.2);gcy(gg_,.015,.5,0,.02,-.5);GM.push(gg_);
+gg_=new T.Group();/* pistol */
+gbx(gg_,.055,.07,.3,0,0,-.02);gbx(gg_,.045,.16,.07,0,-.11,.08).rotation.x=.15;gbx(gg_,.015,.025,.02,0,.05,-.15);gbx(gg_,.03,.03,.1,0,0,-.22);GM.push(gg_);
+gg_=new T.Group();/* shotgun */
+gbx(gg_,.07,.1,.45,0,0,.1);gcy(gg_,.022,.85,0,.03,-.45);gcy(gg_,.02,.7,0,-.03,-.4);gbx(gg_,.07,.06,.22,0,-.04,-.3,wmat);gbx(gg_,.06,.12,.4,0,-.04,.48,wmat);gbx(gg_,.05,.16,.07,0,-.12,.2).rotation.x=.2;GM.push(gg_);
+gg_=new T.Group();/* sniper */
+gbx(gg_,.065,.1,.8,0,0,.1);gcy(gg_,.014,1,0,.02,-.7);gcy(gg_,.028,.32,0,.115,-.05);gbx(gg_,.02,.04,.04,0,.08,-.15);gbx(gg_,.02,.04,.04,0,.08,.08);gbx(gg_,.06,.14,.4,0,-.02,.62,wmat);gbx(gg_,.045,.15,.07,0,-.12,.2).rotation.x=.2;GM.push(gg_);
+GM.forEach(g=>gun.add(g));
 const flash=new T.Mesh(new T.PlaneGeometry(.5,.5),new T.MeshBasicMaterial({map:new T.CanvasTexture(ft),transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:false,fog:false}));
 flash.position.set(0,.02,-.85);flash.visible=false;flash.renderOrder=10;gun.add(flash);gun.position.set(.2,-.2,-.55);cam.add(gun);
 const tr=[];for(let i=0;i<8;i++){const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(6),3));const l=new T.Line(g,new T.LineBasicMaterial({color:0xffdd99,fog:false}));l.visible=false;l.life=0;l.frustumCulled=false;scene.add(l);tr.push(l)}
@@ -182,10 +198,11 @@ const ho=AC.createOscillator(),hog=AC.createGain();ho.frequency.value=.35;hog.ga
 hn.connect(hf);hf.connect(hg);hg.connect(heliG);heliG.connect(master);hn.start();ho.start();
 eng=AC.createOscillator();eng.type='sawtooth';eng.frequency.value=40;engG=AC.createGain();engG.gain.value=0;const ef=AC.createBiquadFilter();ef.frequency.value=380;eng.connect(ef);ef.connect(engG);engG.connect(master);eng.start()}
 function env(g,t,v,d){g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d)}
-function sfxShot(){if(!AC)return;const t=AC.currentTime,s=AC.createBufferSource();s.buffer=nbuf;const f=AC.createBiquadFilter();f.frequency.setValueAtTime(5000,t);f.frequency.exponentialRampToValueAtTime(400,t+.12);
-const g=AC.createGain();env(g,t,.9,.13);s.connect(f);f.connect(g);g.connect(bus);s.start(t,Math.random()*.8,.14);
-const o=AC.createOscillator(),g2=AC.createGain();o.frequency.setValueAtTime(170,t);o.frequency.exponentialRampToValueAtTime(40,t+.09);env(g2,t,.8,.1);o.connect(g2);g2.connect(bus);o.start(t);o.stop(t+.11)}
+function sfxShot(w){if(!AC)return;const t=AC.currentTime,sn=w.snd,s=AC.createBufferSource();s.buffer=nbuf;const f=AC.createBiquadFilter();f.frequency.setValueAtTime(sn[0],t);f.frequency.exponentialRampToValueAtTime(400,t+sn[1]);
+const g=AC.createGain();env(g,t,.9,sn[1]+.01);s.connect(f);f.connect(g);g.connect(bus);s.start(t,Math.random()*.5,sn[1]+.02);
+const o=AC.createOscillator(),g2=AC.createGain();o.frequency.setValueAtTime(sn[2],t);o.frequency.exponentialRampToValueAtTime(40,t+sn[1]*.75);env(g2,t,sn[3],sn[1]*.8);o.connect(g2);g2.connect(bus);o.start(t);o.stop(t+sn[1]+.02)}
 function sfxClick(){if(!AC)return;const t=AC.currentTime;for(const dt of[0,.5,1.1]){const s=AC.createBufferSource();s.buffer=nbuf;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=2500;const g=AC.createGain();env(g,t+dt,.5,.04);s.connect(f);f.connect(g);g.connect(master);s.start(t+dt,0,.05)}}
+function sfxSwap(){if(!AC)return;const t=AC.currentTime,s=AC.createBufferSource();s.buffer=nbuf;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=1800;const g=AC.createGain();env(g,t,.5,.05);s.connect(f);f.connect(g);g.connect(master);s.start(t,0,.06)}
 function sfxCrash(){if(!AC)return;const t=AC.currentTime,s=AC.createBufferSource();s.buffer=nbuf;const f=AC.createBiquadFilter();f.frequency.setValueAtTime(1800,t);f.frequency.exponentialRampToValueAtTime(150,t+.35);const g=AC.createGain();env(g,t,.9,.4);s.connect(f);f.connect(g);g.connect(bus);s.start(t,Math.random()*.5,.45);const o=AC.createOscillator(),g2=AC.createGain();o.frequency.setValueAtTime(90,t);o.frequency.exponentialRampToValueAtTime(30,t+.2);env(g2,t,.9,.25);o.connect(g2);g2.connect(bus);o.start(t);o.stop(t+.3)}
 function sfxDie(){if(!AC)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain(),f=AC.createBiquadFilter();o.type='sawtooth';o.frequency.setValueAtTime(240,t);o.frequency.exponentialRampToValueAtTime(45,t+1.4);f.frequency.value=700;env(g,t,.5,1.4);o.connect(f);f.connect(g);g.connect(bus);o.start(t);o.stop(t+1.5)}
 function sfxScream(vol){if(!AC)return;const t=AC.currentTime,D=2.2,mix=AC.createGain(),sh=AC.createWaveShaper(),out=AC.createGain(),oscs=[];sh.curve=curve;mix.gain.value=.5;
@@ -196,35 +213,40 @@ const ns=AC.createBufferSource();ns.buffer=nbuf;ns.loop=true;const ng=AC.createG
 out.gain.setValueAtTime(0,t);out.gain.linearRampToValueAtTime(vol,t+.05);out.gain.setValueAtTime(vol,t+D-.5);out.gain.linearRampToValueAtTime(0,t+D);out.connect(bus);
 oscs.forEach(o=>{o.start(t);o.stop(t+D+.1)});ns.start(t);ns.stop(t+D+.1)}
 /* state & input */
-const P={x:-171,z:-171,yaw:-2.02,pitch:0,hp:100,ammo:60,rel:0,cd:0,bob:0,y:0,vy:0};let state='menu',dayF=0,camY=0,kick=0,fl=0,hurt=0,ti=0,jx=0,jy=0,fireT=false,mDown=false,time=0;const keys={};
-function reset(){leaveCar();CARS.forEach(c=>{c.x=c.ox;c.z=c.oz;c.yaw=c.oy;placeCar(c)});P.x=-171;P.z=-171;P.yaw=-2.02;P.pitch=0;P.hp=100;P.ammo=60;P.rel=0;P.cd=0;P.y=0;P.vy=0;P.nd=0;hurt=0;mons.forEach(m=>m.placed=false);mons.forEach(place)}
+const P={x:-171,z:-171,yaw:-2.02,pitch:0,hp:100,am:[60,12,6,5],w:0,rel:0,cd:0,bob:0,y:0,vy:0};let state='menu',dayF=0,camY=0,kick=0,fl=0,hurt=0,ti=0,jx=0,jy=0,fireT=false,mDown=false,time=0;const keys={};
+let semi=false,swT=0,swapTap=false;
+function selW(i,q){P.w=i;P.rel=0;P.cd=q?0:.35;swT=q?0:.3;semi=true;GM.forEach((g,j)=>{g.visible=j===i});const Wp=WS[i];flash.position.set(0,.02,Wp.mz);flash.scale.set(Wp.fs,Wp.fs,1);if(!q)sfxSwap()}
+function reset(){leaveCar();CARS.forEach(c=>{c.x=c.ox;c.z=c.oz;c.yaw=c.oy;placeCar(c)});P.x=-171;P.z=-171;P.yaw=-2.02;P.pitch=0;P.hp=100;P.am=WS.map(w=>w.mag);P.rel=0;P.cd=0;selW(0,true);P.y=0;P.vy=0;P.nd=0;hurt=0;mons.forEach(m=>m.placed=false);mons.forEach(place)}
 function lock(){if(!isTouch)try{rd.domElement.requestPointerLock()}catch(e){}}
 function begin(){initAudio();if(AC&&AC.state==='suspended')AC.resume();el('menu').style.display='none';el('end').style.display='none';reset();state='play';lock()}
 function finish(win){state='over';if(document.exitPointerLock)document.exitPointerLock();fireT=mDown=false;jx=jy=0;
 el('et').textContent=win?'YOU ESCAPED':'GAME OVER';el('et').style.color=win?'#8cf':'#c33';el('es').textContent=win?'You crossed the bridge. The city falls silent behind you.':'It caught you.';el('end').style.display='flex'}
 el('go').addEventListener('click',begin);el('rs').addEventListener('click',begin);
-const stick=el('stick'),knob=el('knob'),fireB=el('fire'),jumpB=el('jump');let tJ=null,tL=null,tF=null,tK=null,jumpT=false,jumpTap=false,eTap=false,dc=null,near=null,cyaw=0,lx=0,ly=0;
+const stick=el('stick'),knob=el('knob'),fireB=el('fire'),jumpB=el('jump'),swapB=el('swap');let tJ=null,tL=null,tF=null,tK=null,jumpT=false,jumpTap=false,eTap=false,dc=null,near=null,cyaw=0,lx=0,ly=0;
 function joy(x,y){const r=stick.getBoundingClientRect(),dx0=x-r.left-60,dy0=y-r.top-60,l=Math.hypot(dx0,dy0),k=l>55?55/l:1,dx=dx0*k,dy=dy0*k;jx=dx/55;jy=dy/55;knob.style.transform='translate('+dx+'px,'+dy+'px)'}
 addEventListener('touchstart',e=>{if(state!=='play')return;e.preventDefault();for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
-if(t.target===fireB){tF=t.identifier;fireT=true;fireB.classList.add('on')}else if(t.target===jumpB){tK=t.identifier;jumpT=true;jumpTap=true;jumpB.classList.add('on')}else if(x<innerWidth*.42&&y>innerHeight*.35&&tJ===null){tJ=t.identifier;joy(x,y)}else if(tL===null){tL=t.identifier;lx=x;ly=y}}},{passive:false});
+if(t.target===fireB){tF=t.identifier;fireT=true;fireB.classList.add('on')}else if(t.target===jumpB){tK=t.identifier;jumpT=true;jumpTap=true;jumpB.classList.add('on')}else if(t.target===swapB){swapTap=true}else if(x<innerWidth*.42&&y>innerHeight*.35&&tJ===null){tJ=t.identifier;joy(x,y)}else if(tL===null){tL=t.identifier;lx=x;ly=y}}},{passive:false});
 addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===tJ)joy(t.clientX,t.clientY);else if(t.identifier===tL){P.yaw-=(t.clientX-lx)*.0048;P.pitch=Math.max(-1.35,Math.min(1.35,P.pitch-(t.clientY-ly)*.0048));lx=t.clientX;ly=t.clientY}}},{passive:false});
 function tend(e){for(const t of e.changedTouches){if(t.identifier===tJ){tJ=null;jx=jy=0;knob.style.transform=''}if(t.identifier===tL)tL=null;if(t.identifier===tF){tF=null;fireT=false;fireB.classList.remove('on')}if(t.identifier===tK){tK=null;jumpT=false;jumpB.classList.remove('on')}}}
 addEventListener('touchend',tend);addEventListener('touchcancel',tend);addEventListener('gesturestart',e=>e.preventDefault());
-addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)eTap=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR'&&state==='play'&&P.rel<=0&&P.ammo<60){P.rel=1.8;sfxClick()}});
+addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyE'&&!e.repeat)eTap=true;if(e.code==='Space')e.preventDefault();if(e.code==='KeyR'&&state==='play'&&P.rel<=0&&P.am[P.w]<WS[P.w].mag){P.rel=WS[P.w].rl;sfxClick()}
+if(state==='play'&&!e.repeat){if(e.code==='KeyQ')swapTap=true;else if(/^Digit[1-4]$/.test(e.code)&&!dc){const i=+e.code[5]-1;if(i!==P.w)selW(i)}}});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('mousedown',e=>{if(e.button!==0||state!=='play')return;mDown=true;if(!document.pointerLockElement)lock()});
 addEventListener('mouseup',()=>{mDown=false});
 addEventListener('mousemove',e=>{if(state!=='play'||isTouch&&!document.pointerLockElement)return;if(document.pointerLockElement||mDown){P.yaw-=e.movementX*.0022;P.pitch=Math.max(-1.35,Math.min(1.35,P.pitch-e.movementY*.0022))}});
 addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('wheel',e=>{if(state!=='play'||dc||!e.deltaY)return;selW((P.w+(e.deltaY>0?1:WS.length-1))%WS.length)},{passive:true});
 /* shooting */
-const D=new T.Vector3(),O=new T.Vector3(),MZ=new T.Vector3(),SS=[[.7,1]],SA=[[2.2,.38],[1.5,.5],[.7,.5]];
-function hitMon(m,dmg){m.hit=1;m.mul=.18;m.kb=Math.min(m.kb+2.6,6.5);m.hp-=dmg;if(m.hp<=0){m.state=3;m.t=0;m.dy=m.root.position.y;sfxDie();return}if(m.state===0){m.state=1;m.t=0;const d=Math.hypot(P.x-m.root.position.x,P.z-m.root.position.z);sfxScream(Math.max(.3,Math.min(1,1.3-d/70)))}}
-function shoot(){P.ammo--;sfxShot();kick=1;fl=.05;flashL.intensity=2.4;
-cam.getWorldDirection(D);D.x+=rnd(-.01,.01);D.y+=rnd(-.01,.01);D.z+=rnd(-.01,.01);D.normalize();O.copy(cam.position);
+const D=new T.Vector3(),O=new T.Vector3(),MZ=new T.Vector3(),BD=new T.Vector3(),SS=[[.7,1]],SA=[[2.2,.38],[1.5,.5],[.7,.5]];
+function hitMon(m,dmg,kb){if(kb===undefined)kb=2.6;m.hit=1;m.mul=.18;m.kb=Math.min(m.kb+kb,6.5);m.hp-=dmg;if(m.hp<=0){m.state=3;m.t=0;m.dy=m.root.position.y;sfxDie();return}if(m.state===0){m.state=1;m.t=0;const d=Math.hypot(P.x-m.root.position.x,P.z-m.root.position.z);sfxScream(Math.max(.3,Math.min(1,1.3-d/70)))}}
+function shoot(){const Wp=WS[P.w];P.am[P.w]--;sfxShot(Wp);kick=Wp.kick;fl=.05;flashL.intensity=2.4;
+cam.getWorldDirection(BD);O.copy(cam.position);MZ.set(.2,-.15,-1.2);cam.localToWorld(MZ);
+for(let n=0;n<Wp.pel;n++){D.copy(BD);D.x+=rnd(-Wp.spr,Wp.spr);D.y+=rnd(-Wp.spr,Wp.spr);D.z+=rnd(-Wp.spr,Wp.spr);D.normalize();
 let tw=D.y<0?-O.y/D.y:1e9;for(const w of W){const t=rayBox(O,D,w);if(t<tw)tw=t}
 let best=null,tb=1e9,bd=1;for(const m of mons){if(m.state===3)continue;const p=m.root.position;for(const s of(m.state===0?SS:SA)){const cx=p.x-O.x,cyy=s[0]+p.y-O.y,cz=p.z-O.z,tc=cx*D.x+cyy*D.y+cz*D.z;if(tc<0)continue;const d2=cx*cx+cyy*cyy+cz*cz-tc*tc,r2=s[1]*s[1];if(d2>r2)continue;const t=tc-Math.sqrt(r2-d2);if(t<tb){tb=t;best=m;bd=s[0]>2?2:1}}}
-let te=Math.min(tw,60);if(best&&tb<tw){te=tb;hitMon(best,bd)}
-MZ.set(.2,-.15,-1.2);cam.localToWorld(MZ);const l=tr[ti++&7],a=l.geometry.attributes.position;a.setXYZ(0,MZ.x,MZ.y,MZ.z);a.setXYZ(1,O.x+D.x*te,O.y+D.y*te,O.z+D.z*te);a.needsUpdate=true;l.life=.05;l.visible=true}
+let te=Math.min(tw,60);if(best&&tb<tw&&tb<=Wp.rng){te=Math.min(tb,60);hitMon(best,Wp.dmg*bd,Wp.kb)}
+const l=tr[ti++&7],a=l.geometry.attributes.position;a.setXYZ(0,MZ.x,MZ.y,MZ.z);a.setXYZ(1,O.x+D.x*te,O.y+D.y*te,O.z+D.z*te);a.needsUpdate=true;l.life=.05;l.visible=true}}
 function enterCar(c){dc=c;c.v=0;const w=c.wb;w.x0=w.z0=1e5;w.x1=w.z1=1e5+1;c.m.add(cones);cyaw=c.yaw;jumpT=false;fireT=false;gun.visible=false;el('cross').style.display='none'}
 function leaveCar(){if(!dc)return;const c=dc,rx=Math.cos(c.yaw),rz=-Math.sin(c.yaw);let ex=c.x+rx*2.6,ez=c.z+rz*2.6;for(const sd of[2.6,-2.6,3.8,-3.8]){const x=c.x+rx*sd,z=c.z+rz*sd;if(!blocked(x,z,.5)){ex=x;ez=z;break}}P.x=ex;P.z=ez;P.yaw=c.yaw;P.pitch=0;placeCar(c);c.m.remove(cones);dc=null;jumpT=false;gun.visible=true;el('cross').style.display=''}
 function chase(dt){const c=dc;cyaw+=Math.atan2(Math.sin(c.yaw-cyaw),Math.cos(c.yaw-cyaw))*Math.min(1,dt*5);cam.position.set(c.x+Math.sin(cyaw)*7.5,3.6,c.z+Math.cos(cyaw)*7.5);cam.lookAt(c.x,1.3,c.z)}
@@ -247,12 +269,14 @@ function gnd(x,z,y){let g=0;const L=nbx(x,z);for(let i=0;i<L.length;i++)g=gh(L[i
 function stairFor(){for(const s of ST){if(P.x>s.x0-.3&&P.x<s.x1+.3&&P.z>s.z0-.3&&P.z<s.z1+.3)return s}return null}
 /* update */
 function update(dt){
+if(swapTap){swapTap=false;if(!dc)selW((P.w+1)%WS.length)}
 let f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)-jy,r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+jx;const l=Math.hypot(f,r);if(l>1){f/=l;r/=l}
 const sy=Math.sin(P.yaw),cyw=Math.cos(P.yaw);P.x+=(-sy*f+cyw*r)*(dc?0:6.4)*dt;P.z+=(-cyw*f-sy*r)*(dc?0:6.4)*dt;push(P,.45,P.y);P.bob+=dt*Math.min(1,l)*9;
 const g=gnd(P.x,P.z,P.y);
 if(!dc&&(keys.Space||jumpT)&&P.y<=g+.01)P.vy=6.4;P.vy-=18*dt;P.y+=P.vy*dt;if(P.y<=g){P.y=g;P.vy=0}
-P.cd-=dt;if(P.rel>0){P.rel-=dt;if(P.rel<=0)P.ammo=60}
-if(!dc&&(fireT||mDown)&&P.rel<=0&&P.cd<=0){if(P.ammo>0){shoot();P.cd=.085}else{P.rel=1.8;sfxClick()}}
+P.cd-=dt;if(P.rel>0){P.rel-=dt;if(P.rel<=0)P.am[P.w]=WS[P.w].mag}
+const WP=WS[P.w],held=fireT||mDown;if(!held)semi=false;
+if(!dc&&held&&P.rel<=0&&P.cd<=0&&(WP.auto||!semi)){semi=true;if(P.am[P.w]>0){shoot();P.cd=WP.cd}else{P.rel=WP.rl;sfxClick()}}
 carUpdate(dt);for(const m of mons){const p=m.root.position,dx=P.x-p.x,dz=P.z-p.z,dist=Math.hypot(dx,dz);m.hit=Math.max(0,m.hit-dt*5);
 if(m.state===3){m.t+=dt;m.root.rotation.x=-1.5*Math.min(1,m.t/.9);m.root.position.y=m.dy+.25*Math.min(1,m.t/.9);continue}
 if(m.state>0){m.t+=dt;if(m.state===1){const k=Math.min(1,m.t/1.2);m.s=k*k*(3-2*k);if(m.t>2.2)m.state=2}
@@ -282,16 +306,16 @@ sky();rotor.rotation.y+=dt*30;trot.rotation.x+=dt*40;beacon.visible=(time*1.5)%1
 if(state==='play')update(dt);for(const m of mons)pose(m,dt,time);
 const mv=Math.min(1,Math.hypot((keys.KeyW?1:0)-(keys.KeyS?1:0)-jy,(keys.KeyD?1:0)-(keys.KeyA?1:0)+jx));
 camY+=(P.y-camY)*Math.min(1,dt*16);cam.position.set(P.x,1.7+camY+Math.sin(P.bob)*.04*mv*(P.vy===0?1:0),P.z);if(dc)chase(dt);else cam.rotation.set(P.pitch,P.yaw,0);cam.updateMatrixWorld();
-kick=Math.max(0,kick-dt*10);gun.position.z=-.55+kick*.06;gun.rotation.x=kick*.05;gun.position.y=-.2+Math.sin(P.bob)*.005*mv;
+swT=Math.max(0,swT-dt);kick=Math.max(0,kick-dt*10);gun.position.z=-.55+kick*.06;gun.rotation.x=kick*.05;gun.position.y=-.2+Math.sin(P.bob)*.005*mv-swT;
 fl-=dt;flash.visible=fl>0;if(fl>0)flash.rotation.z=rnd(0,6.28);flashL.intensity*=Math.exp(-dt*40);
 for(const l of tr){if(l.life>0){l.life-=dt;if(l.life<=0)l.visible=false}}
 hurt=Math.max(0,hurt-dt*2.5);el('hurt').style.opacity=Math.min(1,hurt+(P.hp<35?.25:0));
 coneMat.opacity=.1*(1-dayF);if(engG){const dr=dc&&state==='play';engG.gain.value=dr?.1+Math.abs(dc.v)/24*.1:0;eng.frequency.value=38+(dr?Math.abs(dc.v)*5.5:0)}
 const hd=Math.hypot(EX-P.x,EZ-P.z);if(heliG)heliG.gain.value=Math.max(0,1-Math.max(0,182-P.x)/100)*.5;
-if(++hf%5===0){jumpB.textContent=dc?'EXIT':(near?'ENTER':'JUMP');el('hint').textContent=dc?(isTouch?'Tap EXIT to leave the car':'E: leave the car'):(near?(isTouch?'Tap ENTER to drive':'E: drive'):'');el('hpfill').style.width=P.hp+'%';el('hpfill').style.background=P.hp<35?'#e22':'#c33';el('ammo').textContent=P.rel>0?'RELOADING':'AMMO '+P.ammo+' / 60';
+if(++hf%5===0){jumpB.textContent=dc?'EXIT':(near?'ENTER':'JUMP');swapB.style.visibility=dc?'hidden':'';el('hint').textContent=dc?(isTouch?'Tap EXIT to leave the car':'E: leave the car'):(near?(isTouch?'Tap ENTER to drive':'E: drive'):'');el('hpfill').style.width=P.hp+'%';el('hpfill').style.background=P.hp<35?'#e22':'#c33';el('ammo').textContent=WS[P.w].name+(P.rel>0?'  RELOADING':'  '+P.am[P.w]+' / '+WS[P.w].mag);
 el('dist').textContent='EXIT BRIDGE '+Math.round(hd)+' m';const tx=EX-P.x,tz=EZ-P.z,ang=Math.atan2(tx*Math.cos(P.yaw)-tz*Math.sin(P.yaw),-tx*Math.sin(P.yaw)-tz*Math.cos(P.yaw));el('arrow').style.transform='rotate('+ang+'rad)'}
 for(const m of mons)m.root.visible=Math.hypot(m.root.position.x-P.x,m.root.position.z-P.z)<scene.fog.far+25;for(const c of CARS)c.m.visible=Math.hypot(c.x-P.x,c.z-P.z)<scene.fog.far+30;for(const b of BL)if(b.cx!=null)b.visible=Math.hypot(b.cx-P.x,b.cz-P.z)<scene.fog.far+45;wvt.offset.y+=dt*.03;wvt.offset.x+=dt*.004;
 rd.render(scene,cam)}
-let last=performance.now();mons.forEach(place);requestAnimationFrame(loop);
+let last=performance.now();mons.forEach(place);selW(0,true);requestAnimationFrame(loop);
 })();
 </script></body></html>
