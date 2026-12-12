@@ -1,0 +1,40 @@
+html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:-apple-system,Helvetica,Arial,sans-serif;color:#dfe6f2}
+canvas{position:fixed;top:0;left:0;display:block}
+.hud{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000;z-index:2}
+#hp{left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));width:190px;font-size:12px;letter-spacing:2px}
+#hpbar{height:12px;border:1px solid #889;background:#1118;margin-top:4px}
+#hpfill{height:100%;width:100%;background:#c33}
+#info{right:max(16px,env(safe-area-inset-right));top:max(14px,env(safe-area-inset-top));text-align:right;font-size:14px;line-height:1.5}
+#arrow{font-size:26px;display:inline-block;color:#8cf}
+#cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff9}
+#dfb{left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);pointer-events:auto;font-size:12px;letter-spacing:2px;padding:6px 12px;border:1px solid #889;border-radius:4px;background:#1118;z-index:4}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;z-index:1;background:radial-gradient(ellipse at center,#0000 40%,#c00 130%)}
+#stick,#fire{display:none;position:fixed;z-index:3;border-radius:50%}
+.touch #stick,.touch #fire{display:block}
+#stick{left:calc(28px + env(safe-area-inset-left));bottom:calc(28px + env(safe-area-inset-bottom));width:120px;height:120px;border:2px solid #fff5;background:#ffffff14}
+#knob{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff6}
+#fire{right:calc(30px + env(safe-area-inset-right));bottom:calc(36px + env(safe-area-inset-bottom));width:100px;height:100px;border:2px solid #f666;background:#c222;color:#fcc;display:none;line-height:100px;text-align:center;font-weight:700;letter-spacing:2px}
+.touch #fire{display:block}
+#fire.on{background:#e444}
+#jump{display:none;position:fixed;z-index:3;border-radius:50%;right:calc(44px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:76px;height:76px;border:2px solid #8cf6;background:#48c2;color:#cdf;line-height:76px;text-align:center;font-weight:700;font-size:13px;letter-spacing:1px}
+.touch #jump{display:block}
+#jump.on{background:#6af4}
+#swap{display:none;position:fixed;z-index:3;border-radius:50%;right:calc(150px + env(safe-area-inset-right));bottom:calc(50px + env(safe-area-inset-bottom));width:68px;height:68px;border:2px solid #fc86;background:#ca42;color:#fdc;line-height:68px;text-align:center;font-weight:700;font-size:12px;letter-spacing:1px}
+.touch #swap{display:block}
+#hint{left:50%;bottom:24%;transform:translateX(-50%);font-size:16px;letter-spacing:1px;color:#ffe9a8;text-align:center;white-space:nowrap}
+.ov{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#000d;text-align:center;padding:24px}
+.ov h1{font-size:clamp(36px,8vw,72px);letter-spacing:6px;margin:0 0 12px;font-weight:300}
+.ov p{max-width:520px;color:#9aa5b8;line-height:1.5;margin:6px 0}
+.ov button{margin-top:26px;padding:16px 40px;font-size:20px;letter-spacing:3px;background:#a22;color:#fff;border:0;border-radius:6px}
+#dfs{margin-top:14px}
+.ov .df{margin:0 5px;padding:10px 18px;font-size:15px;letter-spacing:2px;background:#222;border:1px solid #556;color:#9aa}
+.ov .df.on{background:#a22;color:#fff;border-color:#c55}
+#foes{margin-top:18px;display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.foe{position:relative;display:inline-flex;align-items:center;gap:10px;padding:10px 16px;border:1px solid #556;border-radius:6px;background:#222;color:#9aa;font-size:15px;letter-spacing:2px;cursor:pointer}
+.foe input{position:absolute;opacity:0;pointer-events:none}
+.foe .tick{width:20px;height:20px;border:2px solid #889;border-radius:4px;display:inline-block;box-sizing:border-box;line-height:16px;text-align:center;font-size:15px;color:#fff}
+.foe input:checked+.tick{background:#a22;border-color:#c55}
+.foe input:checked+.tick::after{content:'\2713'}
+.foe.on{color:#fff;border-color:#c55}
+.ov .sm{margin-top:14px;padding:10px 24px;font-size:15px;background:#222;border:1px solid #556;color:#9aa}
+#end{display:none}
